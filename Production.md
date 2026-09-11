@@ -1,4 +1,4 @@
-# # Restore local DB to production
+# Restore local DB to production
 
 ## Bakup Production DB
 
