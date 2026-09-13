@@ -1,6 +1,6 @@
 # Database backups
 
-Nightly off-site backups of the production database to Cloudflare R2, with a
+Nightly off-site backups of the production database to [Cloudflare R2](https://dash.cloudflare.com/0f699f5ca6d49b6d48e23ca18a0da841/r2/default/buckets/hp-inventory-db-backups), with a
 weekly automated restore drill.
 
 ## How it works
