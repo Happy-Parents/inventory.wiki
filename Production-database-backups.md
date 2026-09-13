@@ -79,7 +79,7 @@ docker exec inventory-db pg_restore -U hp_inventory -d hp_inventory_production \
 
 ## Monitoring
 
-Two [Healthchecks](https://healthchecks.io/projects/3e727cc7-c9f9-472d-8640-e3816135c43b/checks/) checks, pinged with `/start`, success and `/fail`. A failed
+Two [Healthchecks_io](https://healthchecks.io/projects/3e727cc7-c9f9-472d-8640-e3816135c43b/checks/) checks, pinged with `/start`, success and `/fail`. A failed
 run alerts immediately with the script output attached; a run that never
 happens alerts after the grace period.
 
