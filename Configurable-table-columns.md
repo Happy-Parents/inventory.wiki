@@ -4,18 +4,19 @@ Every admin can choose which columns they see in an ActiveAdmin index table.
 The choice is saved per admin in the `admin_table_preferences` table, so it
 follows them to any browser they sign in from.
 
-This page is the recipe for switching a **new resource** over to it. For how
-the mechanism works internally, see `docs/table_columns.md` in the application
-repository.
-
 ## Where the pieces live
 
 | | |
 |---|---|
-| Engine | `lib/configurable_columns/` (+ `config/initializers/configurable_columns.rb`) |
+| Library | `lib/configurable_columns/` (+ `config/initializers/configurable_columns.rb`) |
 | Storage | `AdminTablePreference` / `admin_table_preferences` |
 | Picker UI | `app/views/admin/table_columns/` |
 | Settings page | `app/admin/table_columns.rb` → **Налаштунки → Колонки таблиць** |
+
+The library sits in `lib/` and is **excluded from the autoload paths**
+(`config/application.rb`), because its modules are mixed into ActiveAdmin
+classes that are never reloaded — a reloadable module in that position breaks
+in development. The initializer `require`s it explicitly.
 
 Nothing here needs a migration or new assets — the table and the views already
 exist. Converting a resource is a change to one file in `app/admin/`.
@@ -130,9 +131,9 @@ Sign in as a second admin to confirm their table is untouched.
 
 ## Step 4 — cover it with a spec (optional but cheap)
 
-`spec/requests/admin/table_columns_spec.rb` already tests the mechanism
-end-to-end against Products, so a new resource does not need the same depth.
-One request spec asserting that a saved selection is honoured is enough:
+The library has its own full test suite (see **Tests** below), so a converted
+resource does not need to re-test the mechanism. One request spec asserting
+that a saved selection is honoured is enough:
 
 ```ruby
 it 'renders only the columns the admin saved' do
@@ -154,14 +155,77 @@ bin/rubocop
 
 ---
 
+## Reference
+
+### Where admins change it
+
+* the **Колонки** sidebar on the index page itself;
+* **Налаштунки → Колонки таблиць** (`/admin/table_columns`), which shows the
+  same form for every configurable table at once.
+
+Both post to `PATCH /admin/table_columns/update`. That action always writes for
+`current_active_admin_user` — the admin id never comes from the request — and
+intersects the submitted keys with the declared ones, so the stored list can
+only ever contain keys the code declares.
+
+### Storage seam
+
+The library never names the storage model directly. It reads through
+`ConfigurableColumns.preference_store`, which defaults to `AdminTablePreference`
+and accepts any object answering:
+
+```ruby
+visible_column_keys(admin, resource_key) # => [Symbol] | nil   (nil = never saved)
+```
+
+Assigning `nil` restores the default. That is what lets the library be specced
+without a database.
+
+### Column blocks and `self`
+
+ActiveAdmin invokes a column block with a bare `block.call(resource)`, so the
+block keeps whatever `self` it was written under. Written inside a
+`configurable_columns` block that is the declaration builder, which knows no
+view helpers, so the library rebinds the block to the rendering table. That is
+why `column(:product) { |si| product_name_and_sku(si.product) }` works exactly
+as it did inside a plain `index` block — if it ever stops working, that
+rebinding in `lib/configurable_columns/column.rb` is the place to look.
+
+### Tests
+
+The library is covered on its own terms, not through any application table:
+
+| File | Covers |
+|---|---|
+| `spec/lib/configurable_columns_spec.rb` | the module: store seam, `visible_columns`, `resources`, `resource_for`, `NotDeclared` |
+| `spec/lib/configurable_columns/column_spec.rb` | argument shapes emitted to ActiveAdmin, block rebinding, labels |
+| `spec/lib/configurable_columns/registry_spec.rb` | declaration order, defaults, selection and fallback rules |
+| `spec/lib/configurable_columns/dsl_spec.rb` | registry assignment and the sidebar section it adds |
+| `spec/lib/configurable_columns/resource_extension_spec.rb` | the accessor on the ActiveAdmin resource |
+| `spec/lib/configurable_columns/table_renderer_spec.rb` | what the index table actually emits per admin |
+| `spec/requests/admin/table_columns_spec.rb` | the whole feature against real ActiveAdmin |
+
+Unit specs use the fakes in `spec/support/configurable_columns_fakes.rb` — no
+database, no ActiveAdmin. The request spec runs against
+`ConfigurableColumnsDummy`, a throwaway model, table and ActiveAdmin
+registration created in `spec/support/configurable_columns_dummy.rb` for the
+test environment only, so converting or deleting application resources can
+never break the library's tests.
+
+Line and branch coverage of `lib/configurable_columns/` is 100%; verify with
+Ruby's built-in `Coverage` if you change the library.
+
+---
+
 ## Rules worth knowing
 
 - **Column order is the code's, not the admin's.** Checking boxes changes what
   is shown, never the order; the order is always the declaration order.
 - **A table can never be empty.** If an admin unticks everything, the declared
   defaults come back.
-- **Deleting a column from `app/admin` is safe.** Saved keys that no longer
-  exist are ignored — no migration, no error.
+- **Deleting a column from `app/admin` is safe.** Keys that are no longer
+  declared are dropped both when reading and when saving — no migration, no
+  error.
 - **Adding a column is not retroactive.** An admin who has already saved a
   selection for that table keeps exactly what they picked, so a newly added
   `default: true` column will *not* appear for them until they open the picker
@@ -184,4 +248,5 @@ bin/rubocop
 | Table renders, but no **Колонки** sidebar | The declaration block is missing — the sidebar is created by it. Check it is at the top level of `ActiveAdmin.register`, not inside `index`. |
 | The table is not listed on the settings page | Same cause, or the current admin is not authorized to read that resource. |
 | Labels show English like "Orders count" | Missing `activerecord.attributes.<model>` translation (step 2). |
+| `NoMethodError` for a view helper inside a column block | The block is not being rebound to the table — see **Column blocks and `self`**. |
 | A column cannot be unticked | It is `selectable_column` or `actions` — those are intentionally not configurable. |
