@@ -1,6 +1,6 @@
 # Restore local DB to production
 
-## Bakup Production DB
+## 1 Bakup Production DB
 
 ```
 ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
@@ -8,7 +8,7 @@ ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
    prod_backup_$(date +%Y%m%d%H%M).sql
 ```
 
-## Dump local data (no admins / active_admin_comments)
+## 2 Dump local data (no admins / active_admin_comments)
 
 ```
 pg_dump -h localhost -U hp_inventory -d hp_inventory_development \
@@ -17,7 +17,7 @@ pg_dump -h localhost -U hp_inventory -d hp_inventory_development \
   -f inventory_data.sql
 ```
 
-## Sanity check the dump
+## 3 Sanity check the dump
 
 ```
 grep -c 'COPY public' inventory_data.sql          # expect 5
@@ -25,7 +25,7 @@ grep -c 'admins\|active_admin' inventory_data.sql # expect 0
 ```
 
 
-## Clear those tables in production
+## 4 Clear those tables in production
 
 ```
 ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
@@ -33,7 +33,7 @@ ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
    -c "TRUNCATE stock_items, products, categories, brands, warehouses CASCADE;"'
 ```
 
-## Restore
+## 5 Restore
 
 ```
 ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
@@ -41,7 +41,7 @@ ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
    -v ON_ERROR_STOP=1 --single-transaction' < inventory_data.sql
 ```
 
-## Verify
+## 6 Verify
 
 ```
 ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
@@ -57,10 +57,10 @@ ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
 
 # Restore local DB into Docker
 
-## Create local DB dump
+## 1 Create local DB dump
 
 See [Dump local data](#dump-local-data-no-admins--active_admin_comments).
 
-## REstoere not docker DB
+## 2 Restore
 
 `docker compose exec -T db psql -U hp_inventory -d hp_inventory_development < inventory_data.sql`
