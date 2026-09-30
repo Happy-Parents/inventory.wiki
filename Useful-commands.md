@@ -59,7 +59,7 @@ ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
 
 ## Create local DB dump
 
-See [Dump local data](#Dump-local-data).
+See [Dump local data](#dump-local-data-no-admins--active_admin_comments).
 
 ## REstoere not docker DB
 
