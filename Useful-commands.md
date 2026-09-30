@@ -53,3 +53,13 @@ ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
 
 
 **Notes**: schema must already exist in production (it does, db:prepare runs on deploy) — this is data-only. --disable-triggers bypasses FK ordering issues (stock_items loads before warehouses alphabetically); hp_inventory is superuser inside the accessory container, so it's permitted. admins count in step 5 should stay at its existing production value.
+
+
+# Restore local DB into Docker
+
+№№ Create local DB dump
+See [Common section](#common-section).
+
+## REstoere not docker DB
+
+`docker compose exec -T db psql -U hp_inventory -d hp_inventory_development < inventory_data.sql`
