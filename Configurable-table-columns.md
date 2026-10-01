@@ -1,25 +1,30 @@
 # Configurable table columns
 
 Every admin can choose which columns they see in an ActiveAdmin index table.
-The choice is saved per admin in the `admin_table_preferences` table, so it
-follows them to any browser they sign in from.
+The choice is saved per admin in the database, so it follows them to any
+browser they sign in from.
 
 ## Where the pieces live
 
+The whole feature lives in the
+[**`activeadmin_configurable_columns`**](https://github.com/kyryloliinyk/activeadmin_configurable_columns)
+gem — extracted from this application and published as open source on
+[RubyGems](https://rubygems.org/gems/activeadmin_configurable_columns). The
+application keeps only:
+
 | | |
 |---|---|
-| Library | `lib/configurable_columns/` (+ `config/initializers/configurable_columns.rb`) |
-| Storage | `AdminTablePreference` / `admin_table_preferences` |
-| Picker UI | `app/views/admin/table_columns/` |
-| Settings page | `app/admin/table_columns.rb` → **Налаштунки → Колонки таблиць** |
+| Gem wiring | `Gemfile` + `config/initializers/activeadmin_configurable_columns.rb` (menu placement) |
+| Storage | `ActiveadminConfigurableColumns::Preference` / `activeadmin_configurable_columns_preferences` |
+| Declarations | `configurable_columns do … end` blocks in `app/admin/*.rb` |
+| Tailwind | the gem's views are listed as a `@source` in `lib/tasks/active_admin.rake` |
 
-The library sits in `lib/` and is **excluded from the autoload paths**
-(`config/application.rb`), because its modules are mixed into ActiveAdmin
-classes that are never reloaded — a reloadable module in that position breaks
-in development. The initializer `require`s it explicitly.
+The settings page (**Налаштунки → Колонки таблиць**), the sidebar picker and
+its views all come from the gem. See the gem's own README for the full API and
+configuration reference.
 
-Nothing here needs a migration or new assets — the table and the views already
-exist. Converting a resource is a change to one file in `app/admin/`.
+Nothing here needs new assets — converting a resource is a change to one file
+in `app/admin/`.
 
 ---
 
@@ -137,7 +142,7 @@ that a saved selection is honoured is enough:
 
 ```ruby
 it 'renders only the columns the admin saved' do
-  AdminTablePreference.store(admin: admin, resource_key: 'suppliers', keys: %i[name])
+  ActiveadminConfigurableColumns::Preference.store(admin: admin, resource_key: 'suppliers', keys: %i[name])
 
   get admin_suppliers_path
 
@@ -170,15 +175,16 @@ only ever contain keys the code declares.
 
 ### Storage seam
 
-The library never names the storage model directly. It reads through
-`ConfigurableColumns.preference_store`, which defaults to `AdminTablePreference`
-and accepts any object answering:
+The gem never names the storage model directly. It reads and writes through
+`ActiveadminConfigurableColumns.preference_store`, which defaults to
+`ActiveadminConfigurableColumns::Preference` and accepts any object answering:
 
 ```ruby
 visible_column_keys(admin, resource_key) # => [Symbol] | nil   (nil = never saved)
+store(admin:, resource_key:, keys:)      # persists a selection
 ```
 
-Assigning `nil` restores the default. That is what lets the library be specced
+Assigning `nil` restores the default. That is what lets the gem be specced
 without a database.
 
 ### Column blocks and `self`
@@ -189,31 +195,26 @@ block keeps whatever `self` it was written under. Written inside a
 view helpers, so the library rebinds the block to the rendering table. That is
 why `column(:product) { |si| product_name_and_sku(si.product) }` works exactly
 as it did inside a plain `index` block — if it ever stops working, that
-rebinding in `lib/configurable_columns/column.rb` is the place to look.
+rebinding in the gem's `lib/activeadmin_configurable_columns/column.rb` is the
+place to look.
 
 ### Tests
 
-The library is covered on its own terms, not through any application table:
+The gem carries its own standalone test suite — unit specs against fakes plus
+request specs against a dummy Rails application with a real ActiveAdmin
+registration — so converting or deleting application resources can never break
+it. GitHub Actions runs it (plus a `gem build` check) on every push and pull
+request in the gem's repository; to run it locally, clone the gem:
 
-| File | Covers |
-|---|---|
-| `spec/lib/configurable_columns_spec.rb` | the module: store seam, `visible_columns`, `resources`, `resource_for`, `NotDeclared` |
-| `spec/lib/configurable_columns/column_spec.rb` | argument shapes emitted to ActiveAdmin, block rebinding, labels |
-| `spec/lib/configurable_columns/registry_spec.rb` | declaration order, defaults, selection and fallback rules |
-| `spec/lib/configurable_columns/dsl_spec.rb` | registry assignment and the sidebar section it adds |
-| `spec/lib/configurable_columns/resource_extension_spec.rb` | the accessor on the ActiveAdmin resource |
-| `spec/lib/configurable_columns/table_renderer_spec.rb` | what the index table actually emits per admin |
-| `spec/requests/admin/table_columns_spec.rb` | the whole feature against real ActiveAdmin |
+```bash
+git clone git@github.com:kyryloliinyk/activeadmin_configurable_columns.git
+cd activeadmin_configurable_columns
+bundle install
+bundle exec rspec
+```
 
-Unit specs use the fakes in `spec/support/configurable_columns_fakes.rb` — no
-database, no ActiveAdmin. The request spec runs against
-`ConfigurableColumnsDummy`, a throwaway model, table and ActiveAdmin
-registration created in `spec/support/configurable_columns_dummy.rb` for the
-test environment only, so converting or deleting application resources can
-never break the library's tests.
-
-Line and branch coverage of `lib/configurable_columns/` is 100%; verify with
-Ruby's built-in `Coverage` if you change the library.
+The application's suite no longer covers the mechanism; a converted resource
+only needs the one request spec from step 4, if that.
 
 ---
 
@@ -244,7 +245,7 @@ Ruby's built-in `Coverage` if you change the library.
 
 | Symptom | Cause |
 |---|---|
-| `ConfigurableColumns::NotDeclared` on the index page | `index` calls `configurable_columns` but the registration has no `configurable_columns do … end` block. |
+| `ActiveadminConfigurableColumns::NotDeclared` on the index page | `index` calls `configurable_columns` but the registration has no `configurable_columns do … end` block. |
 | Table renders, but no **Колонки** sidebar | The declaration block is missing — the sidebar is created by it. Check it is at the top level of `ActiveAdmin.register`, not inside `index`. |
 | The table is not listed on the settings page | Same cause, or the current admin is not authorized to read that resource. |
 | Labels show English like "Orders count" | Missing `activerecord.attributes.<model>` translation (step 2). |
