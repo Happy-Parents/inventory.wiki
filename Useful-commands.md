@@ -3,7 +3,7 @@
 ## 1 Bakup Production DB
 
 ```
-ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
+ssh -i ~/.ssh/koi_vps_deployer_contabo deployer@194.163.162.189 \
   'docker exec inventory-db pg_dump -U hp_inventory -d hp_inventory_production' \
    prod_backup_$(date +%Y%m%d%H%M).sql
 ```
@@ -28,7 +28,7 @@ grep -c 'admins\|active_admin' inventory_data.sql # expect 0
 ## 4 Clear those tables in production
 
 ```
-ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
+ssh -i ~/.ssh/koi_vps_deployer_contabo deployer@194.163.162.189 \
   'docker exec -i inventory-db psql -U hp_inventory -d hp_inventory_production -v ON_ERROR_STOP=1 \
    -c "TRUNCATE stock_items, products, categories, brands, warehouses CASCADE;"'
 ```
@@ -36,7 +36,7 @@ ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
 ## 5 Restore
 
 ```
-ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
+ssh -i ~/.ssh/koi_vps_deployer_contabo deployer@194.163.162.189 \
   'docker exec -i inventory-db psql -U hp_inventory -d hp_inventory_production \
    -v ON_ERROR_STOP=1 --single-transaction' < inventory_data.sql
 ```
@@ -44,7 +44,7 @@ ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
 ## 6 Verify
 
 ```
-ssh -i ~/.ssh/koi_vps_deployer deployer@193.169.188.144 \
+ssh -i ~/.ssh/koi_vps_deployer_contabo deployer@194.163.162.189 \
   'docker exec -i inventory-db psql -U hp_inventory -d hp_inventory_production -c \
    "select (select count(*) from brands) brands, (select count(*) from categories) cats,
            (select count(*) from products) products, (select count(*) from stock_items) stock,

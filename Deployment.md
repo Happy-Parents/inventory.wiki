@@ -13,8 +13,8 @@ configured by `config/deploy.yml`.
 
 | | |
 |---|---|
-| Server | `193.169.188.144` (`koi`), Ubuntu 24.04, single host |
-| SSH | user `deployer`, key `~/.ssh/koi_vps_deployer`, no sudo, in the `docker` group |
+| Server | `194.163.162.189` (`koi-contabo`, Contabo Cloud VPS 4, Hub Europe), Ubuntu 24.04, single host |
+| SSH | user `deployer`, key `~/.ssh/koi_vps_deployer_contabo`, no sudo, in the `docker` group |
 | Registry | `ghcr.io/happy-parents/inventory` |
 | Hostname | `inventory.happy-parents.ua`, proxied by Cloudflare |
 | Containers | `kamal-proxy`, `inventory-web-<sha>`, `inventory-db` |
@@ -26,7 +26,7 @@ configured by `config/deploy.yml`.
   Silicon machine that means emulated builds, which are slow but correct.
 - `config/credentials/production.key` — gitignored, **only** on developer
   machines and in the password manager. Everything else is derived from it.
-- The SSH key at `~/.ssh/koi_vps_deployer`.
+- The SSH key at `~/.ssh/koi_vps_deployer_contabo`.
 
 No `docker login` is needed: Kamal logs in to GHCR itself using
 `KAMAL_REGISTRY_USERNAME` / `KAMAL_REGISTRY_PASSWORD`.
@@ -207,11 +207,11 @@ curl -s -o /dev/null -w '%{http_code}\n' https://inventory.happy-parents.ua/up  
 
 # Bypass Cloudflare and check the origin itself
 curl -s -o /dev/null -w '%{http_code}\n' -k \
-  --resolve inventory.happy-parents.ua:443:193.169.188.144 \
+  --resolve inventory.happy-parents.ua:443:194.163.162.189 \
   https://inventory.happy-parents.ua/up
 
 # The certificate the origin serves should match the repo's
-echo | openssl s_client -connect 193.169.188.144:443 \
+echo | openssl s_client -connect 194.163.162.189:443 \
   -servername inventory.happy-parents.ua 2>/dev/null \
   | openssl x509 -noout -fingerprint -sha256
 openssl x509 -in config/tls/origin.crt -noout -fingerprint -sha256

@@ -51,7 +51,7 @@ rclone, restore `~/.config/rclone/rclone.conf`, then run the installer.
 Inspect what is available, then restore into a scratch database:
 
 ```bash
-ssh deployer@193.169.188.144
+ssh deployer@194.163.162.189
 cd ~/backup
 ./restore-db.sh --list
 ./restore-db.sh                      # newest daily -> hp_inventory_production_restored
@@ -63,7 +63,7 @@ down, because `--clean` fights open connections:
 
 ```bash
 bin/kamal app stop
-ssh deployer@193.169.188.144 '~/backup/restore-db.sh --target hp_inventory_production'
+ssh deployer@194.163.162.189 '~/backup/restore-db.sh --target hp_inventory_production'
 bin/kamal app boot
 ```
 
